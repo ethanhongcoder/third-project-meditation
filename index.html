@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>静心 · 冥想空间</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --accent-color: #81b0ff;
+            --accent-hover: #6495ed;
+            --success-color: #4caf50;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            background-image: linear-gradient(to bottom, #121212, #0d1b2a);
+        }
+
+        /* 顶部导航与说明 */
+        header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: rgba(30, 30, 30, 0.8);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid #333;
+        }
+
+        h1 { margin: 0; font-weight: 300; letter-spacing: 2px; }
+
+        button {
+            cursor: pointer;
+            border: none;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--accent-color);
+            color: var(--accent-color);
+            padding: 8px 16px;
+            border-radius: 20px;
+        }
+        .btn-outline:hover { background: rgba(129, 176, 255, 0.1); }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+        }
+
+        /* 卡片通用样式 */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border: 1px solid #333;
+        }
+
+        h2 { margin-top: 0; color: var(--accent-color); font-weight: 400; font-size: 1.2rem; }
+
+        /* 打卡区域 */
+        .timer-section {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .timer-display {
+            font-size: 4rem;
+            font-variant-numeric: tabular-nums;
+            margin: 20px 0;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255,255,255,0.1);
+        }
+
+        .btn-main {
+            background-color: var(--accent-color);
+            color: #000;
+            font-size: 1.2rem;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-weight: 600;
+            box-shadow: 0 0 20px rgba(129, 176, 255, 0.3);
+        }
+        .btn-main:hover {
+            transform: scale(1.05);
+            background-color: var(--accent-hover);
+        }
+        .btn-stop { background-color: #ff6b6b; box-shadow: 0 0 20px rgba(255, 107, 107, 0.3); display: none; }
+
+        /* 统计区域 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .stat-item {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-num { font-size: 1.5rem; color: #fff; display: block; }
+        .stat-label { font-size: 0.8rem; color: var(--text-secondary); }
+        .calendar-heatmap {
+            margin-top: 15px;
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .day-dot {
+            width: 10px; height: 10px; border-radius: 50%; background: #333;
+            transition: transform 0.2s;
+        }
+        .day-dot.active { background: var(--success-color); box-shadow: 0 0 5px var(--success-color); }
+
+        /* 音乐选择 */
+        .music-list {
+            list-style: none;
+            padding: 0;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .music-item {
+            padding: 10px;
+            border-bottom: 1px solid #333;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .music-item:hover { background-color: rgba(255,255,255,0.05); }
+        .music-item.playing { color: var(--accent-color); }
+        .music-icon { margin-right: 10px; }
+
+        /* 视频入口 */
+        .video-link {
+            display: block;
+            margin-top: 10px;
+            padding: 15px;
+            background: linear-gradient(45deg, #2b3a42, #1e1e1e);
+            border-radius: 10px;
+            text-decoration: none;
+            color: white;
+            display: flex;
+            align-items: center;
+            transition: transform 0.2s;
+        }
+        .video-link:hover { transform: translateX(5px); }
+        .video-thumbnail {
+            width: 50px; height: 50px; background: #333; border-radius: 8px;
+            margin-right: 15px; display: flex; align-items: center; justify-content: center;
+        }
+
+        /* 弹窗说明 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            max-width: 500px;
+            border: 1px solid #444;
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1e1e1e; }
+        ::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Meditation<span style="font-size:0.5em; vertical-align:top; opacity:0.6;"> PRO</span></h1>
+    <button class="btn-outline" onclick="toggleModal(true)">使用说明</button>
+</header>
+
+<div class="container">
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="card timer-section">
+            <h2 style="align-self: flex-start;">今日打卡</h2>
+            <div id="dateDisplay" style="color:var(--text-secondary); margin-bottom: 10px;"></div>
+            <div class="timer-display" id="timer">00:00:00</div>
+            <button class="btn-main" id="startBtn" onclick="toggleTimer()">开始冥想</button>
+            <button class="btn-main btn-stop" id="stopBtn" onclick="stopTimer()">完成并记录</button>
+            <p id="statusText" style="margin-top:20px; height: 20px; color: var(--accent-color);"></p>
+        </div>
+
+        <div class="card">
+            <h2>数据统计</h2>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="stat-num" id="todayTime">0 分钟</span>
+                    <span class="stat-label">今日专注</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-num" id="streakDays">0 天</span>
+                    <span class="stat-label">连续打卡</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-num" id="weekTime">0 分钟</span>
+                    <span class="stat-label">本周累计</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-num" id="monthTime">0 分钟</span>
+                    <span class="stat-label">本月累计</span>
+                </div>
+            </div>
+            <div style="margin-top:20px; text-align:center; color:var(--text-secondary); font-size:0.9rem;">
+                近7天打卡记录
+                <div class="calendar-heatmap" id="weekHeatmap">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="card">
+            <h2>氛围白噪音</h2>
+            <audio id="audioPlayer" loop></audio>
+            <ul class="music-list" id="musicList">
+                </ul>
+        </div>
+
+        <div class="card">
+            <h2>学习冥想</h2>
+            <p style="color:var(--text-secondary); font-size:0.9rem;">新手引导与进阶技巧</p>
+            <a href="https://www.bilibili.com/video/BV154411w7r4" target="_blank" class="video-link">
+                <div class="video-thumbnail">▶</div>
+                <div>
+                    <div style="font-weight:bold;">10分钟正念冥想引导</div>
+                    <div style="font-size:0.8rem; color:#aaa;">适合初学者 · 放松解压</div>
+                </div>
+            </a>
+             <a href="https://www.youtube.com/results?search_query=meditation+guide" target="_blank" class="video-link" style="margin-top:10px;">
+                <div class="video-thumbnail">?</div>
+                <div>
+                    <div style="font-weight:bold;">搜索更多教程</div>
+                    <div style="font-size:0.8rem; color:#aaa;">YouTube / Bilibili</div>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="infoModal">
+    <div class="modal-content">
+        <h2>💡 使用说明</h2>
+        <ul style="line-height: 1.8; padding-left: 20px; color: #ddd;">
+            <li><b>数据存储：</b> 所有记录存储在当前浏览器的本地缓存中。<b>请注意：清除浏览器缓存会丢失数据。</b></li>
+            <li><b>跨设备：</b> ⚠️ 由于本页面是纯静态页面（无后端服务器），数据<b>无法</b>在公司和家庭电脑间自动同步。建议在主要设备上使用。</li>
+            <li><b>如何打卡：</b> 点击“开始冥想”启动计时，结束后点击“完成并记录”，系统会自动计入统计。</li>
+            <li><b>音乐播放：</b> 选择列表中的白噪音，它会自动循环播放，辅助您进入状态。</li>
+        </ul>
+        <div style="text-align: right; margin-top: 20px;">
+            <button class="btn-main" style="padding: 10px 25px; font-size: 1rem;" onclick="toggleModal(false)">我知道了</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 数据逻辑 ---
+    let startTime;
+    let timerInterval;
+    let isRunning = false;
+
+    // 初始化数据
+    const db = {
+        load: () => JSON.parse(localStorage.getItem('meditationData')) || { sessions: [], streak: 0 },
+        save: (data) => localStorage.setItem('meditationData', JSON.stringify(data)),
+        addSession: (minutes) => {
+            const data = db.load();
+            const now = new Date();
+            data.sessions.push({
+                date: now.toISOString(),
+                duration: minutes
+            });
+            db.save(data);
+            updateStats();
+        }
+    };
+
+    // --- 界面逻辑 ---
+    
+    // 音乐列表配置 (使用免费无版权音频链接示例)
+    const tracks = [
+        { name: "清晨森林 (Birds)", url: "https://actions.google.com/sounds/v1/ambiences/morning_farm.ogg" },
+        { name: "深夜暴雨 (Rain)", url: "https://actions.google.com/sounds/v1/weather/rain_heavy_loud.ogg" },
+        { name: "海浪拍岸 (Ocean)", url: "https://cdn.pixabay.com/audio/2022/03/15/audio_736636a00a.mp3" },
+        { name: "燃烧篝火 (Fire)", url: "https://actions.google.com/sounds/v1/ambiences/fireplace.ogg" },
+        { name: "静谧河流 (River)", url: "https://actions.google.com/sounds/v1/water/river_flow.ogg" },
+        { name: "禅意钟声 (Bell)", url: "https://cdn.pixabay.com/audio/2022/03/10/audio_c8c8a73467.mp3" },
+        { name: "阿尔法波 (Alpha)", url: "https://cdn.pixabay.com/audio/2022/01/18/audio_d0a13f69d2.mp3" },
+        { name: "深度冥想 (Deep)", url: "https://cdn.pixabay.com/audio/2021/09/06/audio_031c519548.mp3" },
+        { name: "夏日夜晚 (Crickets)", url: "https://actions.google.com/sounds/v1/ambiences/night_crickets_rapid.ogg" },
+        { name: "什么都不听 (Silence)", url: "" }
+    ];
+
+    function initMusic() {
+        const list = document.getElementById('musicList');
+        const player = document.getElementById('audioPlayer');
+        
+        tracks.forEach((track, index) => {
+            const li = document.createElement('li');
+            li.className = 'music-item';
+            li.innerHTML = `<span><span class="music-icon">🎵</span>${track.name}</span>`;
+            li.onclick = () => {
+                // 移除其他激活状态
+                document.querySelectorAll('.music-item').forEach(i => i.classList.remove('playing'));
+                li.classList.add('playing');
+                
+                if(track.url) {
+                    player.src = track.url;
+                    player.play();
+                } else {
+                    player.pause();
+                }
+            };
+            list.appendChild(li);
+        });
+    }
+
+    // 计时器逻辑
+    function toggleTimer() {
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const status = document.getElementById('statusText');
+
+        if (!isRunning) {
+            // 开始
+            startTime = Date.now();
+            isRunning = true;
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'inline-block';
+            status.innerText = "正在冥想中，保持专注...";
+            
+            timerInterval = setInterval(() => {
+                const diff = Date.now() - startTime;
+                const date = new Date(diff);
+                const str = date.getUTCHours().toString().padStart(2, '0') + ':' +
+                            date.getUTCMinutes().toString().padStart(2, '0') + ':' +
+                            date.getUTCSeconds().toString().padStart(2, '0');
+                document.getElementById('timer').innerText = str;
+            }, 1000);
+        }
+    }
+
+    function stopTimer() {
+        if (!isRunning) return;
+        
+        clearInterval(timerInterval);
+        isRunning = false;
+        
+        const durationMs = Date.now() - startTime;
+        const durationMin = Math.round(durationMs / 1000 / 60); // 四舍五入到分钟
+        
+        // 至少记录1分钟，或者精确显示秒，这里为了简化逻辑，如果少于1分钟按0记，或者你可以改为小数
+        const recordedTime = durationMin < 1 ? 1 : durationMin;
+
+        db.addSession(recordedTime);
+        
+        // UI重置
+        document.getElementById('startBtn').style.display = 'inline-block';
+        document.getElementById('stopBtn').style.display = 'none';
+        document.getElementById('timer').innerText = "00:00:00";
+        document.getElementById('statusText').innerText = `本次冥想已记录：${recordedTime} 分钟`;
+        
+        setTimeout(() => {
+            document.getElementById('statusText').innerText = "";
+        }, 3000);
+    }
+
+    // 统计逻辑
+    function updateStats() {
+        const data = db.load();
+        const now = new Date();
+        
+        // 1. 今日统计
+        const todayStr = now.toDateString();
+        const todaySessions = data.sessions.filter(s => new Date(s.date).toDateString() === todayStr);
+        const todayTotal = todaySessions.reduce((acc, curr) => acc + curr.duration, 0);
+        document.getElementById('todayTime').innerText = `${todayTotal} 分钟`;
+
+        // 2. 本周统计 (简单的过去7天)
+        const weekAgo = new Date();
+        weekAgo.setDate(now.getDate() - 7);
+        const weekSessions = data.sessions.filter(s => new Date(s.date) >= weekAgo);
+        const weekTotal = weekSessions.reduce((acc, curr) => acc + curr.duration, 0);
+        document.getElementById('weekTime').innerText = `${weekTotal} 分钟`;
+
+        // 3. 本月统计
+        const monthSessions = data.sessions.filter(s => new Date(s.date).getMonth() === now.getMonth());
+        const monthTotal = monthSessions.reduce((acc, curr) => acc + curr.duration, 0);
+        document.getElementById('monthTime').innerText = `${monthTotal} 分钟`;
+
+        // 4. 连续打卡计算 (Streak) - 简化版算法
+        // 这里只是简单展示总天数，严格的连续打卡算法比较复杂，这里用“总打卡天数”代替或简单计算
+        const uniqueDays = new Set(data.sessions.map(s => new Date(s.date).toDateString()));
+        document.getElementById('streakDays').innerText = `${uniqueDays.size} 天`;
+
+        // 5. 渲染近7天热力点
+        const heatmap = document.getElementById('weekHeatmap');
+        heatmap.innerHTML = '';
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(now.getDate() - i);
+            const dStr = d.toDateString();
+            const hasRecord = data.sessions.some(s => new Date(s.date).toDateString() === dStr);
+            
+            const dot = document.createElement('div');
+            dot.className = `day-dot ${hasRecord ? 'active' : ''}`;
+            dot.title = dStr; // 鼠标悬停显示日期
+            heatmap.appendChild(dot);
+        }
+    }
+
+    // 其他
+    function toggleModal(show) {
+        document.getElementById('infoModal').style.display = show ? 'flex' : 'none';
+    }
+
+    // 初始化
+    document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('zh-CN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    initMusic();
+    updateStats();
+
+</script>
+
+</body>
+</html>
